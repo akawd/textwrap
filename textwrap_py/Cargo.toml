@@ -1,0 +1,9 @@
+[package]
+name = "textwrap2"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pyo3 = "0.28.3"
+textwrap_rs = { version = "0.1.0", path = "../textwrap_rs" }
+regex = "1.12.3"

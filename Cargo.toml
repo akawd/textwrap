@@ -1,0 +1,12 @@
+[workspace]
+members = [
+    "textwrap_rs",
+    "textwrap_py",
+]
+resolver = "2"
+
+[profile.dev]
+opt-level = 0
+
+[profile.test]
+opt-level = 0
