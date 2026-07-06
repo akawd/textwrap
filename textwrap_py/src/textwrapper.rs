@@ -2,8 +2,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use textwrap_rs::str::{expand_tabs, translate};
 use textwrap_rs::utils::wrap_chunks;
-
-use super::constants::WORDSEP_SIMPLE_RE;
+use textwrap_rs::constants::WORDSEP_SIMPLE_RE;
 
 static DEFAULT_WIDTH: usize = 70;
 static DEFAULT_TABSIZE: u8 = 8;

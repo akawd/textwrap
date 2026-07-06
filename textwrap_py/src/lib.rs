@@ -1,5 +1,3 @@
-mod constants;
-mod errors;
 mod textwrapper;
 
 #[pyo3::pymodule]

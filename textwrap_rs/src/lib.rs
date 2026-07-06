@@ -1,9 +1,9 @@
 #![doc = include_str!("../inner_doc/crate.md")]
-use crate::constants::WORDSEP_SIMPLE_RE;
+use crate::constants::{WORDSEP_SIMPLE_RE, WORDSEP_RE};
 use crate::splitlines::SplitLines;
 use crate::str::translate;
 
-mod constants;
+pub mod constants;
 pub mod errors;
 pub mod splitlines;
 pub mod str;
@@ -16,9 +16,10 @@ use crate::config::Config;
 /// Remove any common leading whitespace from every line in text.
 ///
 ///
-/// # Examples:
+/// # Examples
+/// Removes the first 4 spaces from each line
 /// ```rust
-/// // Removes the first 4 spaces from each line
+///
 /// let input = "    Hello\n      world\n";
 /// let output = textwrap_rs::dedent(input);
 /// assert_eq!(output, "Hello\n  world\n");
@@ -95,10 +96,18 @@ pub fn wrap(
 
     let text = String::from_utf8(result).unwrap();
 
-    let chunks: Vec<&str> = WORDSEP_SIMPLE_RE
-        .find_iter(&text)
-        .map(|m| m.as_str())
-        .collect();
+    let chunks: Vec<&str> = if config.break_on_hyphens {
+        WORDSEP_RE.find_iter(&text)
+            .map(|v| {v.unwrap().as_str()})
+            .filter(|v| v.is_empty() == false)
+            .collect()
+    } else {
+        WORDSEP_SIMPLE_RE
+            .find_iter(&text)
+            .map(|m| m.as_str())
+            .filter(|v| v.is_empty() == false)
+            .collect()
+    };
 
     utils::wrap_chunks(
         chunks,
@@ -133,7 +142,7 @@ pub fn fill(text: &str, config: &Config) -> errors::Result<String> {
 
 /// Add prefix to the beginning of selected lines in text.
 ///
-/// By default, prefix is added to all lines that do not consist
+/// Prefix is added to all lines that do not consist
 /// solely of whitespace (including any line endings).
 ///
 /// # Examples
