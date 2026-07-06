@@ -10,10 +10,6 @@ target/
 # Virtual environments
 .venv
 
-TODO.md
-history.txt
-test.py
-
 .idea/
 .vscode/
 
