@@ -2,25 +2,39 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use textwrap_rs::str::{expand_tabs, translate};
 use textwrap_rs::utils::wrap_chunks;
-use textwrap_rs::constants::WORDSEP_SIMPLE_RE;
+use textwrap_rs::constants::{WORDSEP_RE, WORDSEP_SIMPLE_RE};
 
 static DEFAULT_WIDTH: usize = 70;
 static DEFAULT_TABSIZE: u8 = 8;
-static DEFAULT_PLACEHOLDER: &str = "[...]";
+static DEFAULT_PLACEHOLDER: &str = " [...]";
 
 #[pyclass]
 pub struct TextWrapper {
+    #[pyo3(get, set)]
     width: usize,
+    #[pyo3(get, set)]
     initial_indent: Option<String>,
+    #[pyo3(get, set)]
     subsequent_indent: Option<String>,
+    #[pyo3(get, set)]
     expand_tabs: bool,
+    #[pyo3(get, set)]
     replace_whitespace: bool,
+    // Accepted for API compatibility but currently unused: textwrap_rs
+    // doesn't implement sentence-ending detection yet.
+    #[pyo3(get, set)]
     fix_sentence_endings: bool,
+    #[pyo3(get, set)]
     break_long_words: bool,
+    #[pyo3(get, set)]
     drop_whitespace: bool,
+    #[pyo3(get, set)]
     break_on_hyphens: bool,
+    #[pyo3(get, set)]
     tabsize: u8,
+    #[pyo3(get, set)]
     max_lines: Option<usize>,
+    #[pyo3(get, set)]
     placeholder: String,
 }
 
@@ -94,10 +108,19 @@ impl TextWrapper {
 
         let text = String::from_utf8(result)?;
 
-        let chunks: Vec<&str> = WORDSEP_SIMPLE_RE
-            .find_iter(&text)
-            .map(|m| m.as_str())
-            .collect();
+        let chunks: Vec<&str> = if wrapper.break_on_hyphens {
+            WORDSEP_RE
+                .find_iter(&text)
+                .map(|v| v.unwrap().as_str())
+                .filter(|v| !v.is_empty())
+                .collect()
+        } else {
+            WORDSEP_SIMPLE_RE
+                .find_iter(&text)
+                .map(|m| m.as_str())
+                .filter(|v| !v.is_empty())
+                .collect()
+        };
 
         wrap_chunks(
             chunks,
@@ -111,5 +134,14 @@ impl TextWrapper {
             wrapper.placeholder.as_str(),
         )
         .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
+
+    /// fill(text : string) -> string
+    ///
+    /// Reformat the single paragraph in 'text' to fit in lines of no
+    /// more than 'self.width' columns, and return a new string
+    /// containing the entire wrapped paragraph.
+    fn fill(slf: &Bound<'_, Self>, text: &str) -> PyResult<String> {
+        Ok(Self::wrap(slf, text)?.join("\n"))
     }
 }
