@@ -2,7 +2,8 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use textwrap_rs::str::{expand_tabs, translate};
 use textwrap_rs::utils::wrap_chunks;
-use textwrap_rs::constants::{WORDSEP_RE, WORDSEP_SIMPLE_RE};
+use textwrap_rs::constants::WORDSEP_SIMPLE_RE;
+use textwrap_rs::wordsep::split_wordsep;
 
 static DEFAULT_WIDTH: usize = 70;
 static DEFAULT_TABSIZE: u8 = 8;
@@ -97,11 +98,9 @@ impl TextWrapper {
     ///
     /// https://github.com/python/cpython/blob/606e496dd6e2ace298532da200169124c26ae0f2/Lib/textwrap.py#L350
     fn wrap(slf: &Bound<'_, Self>, text: &str) -> PyResult<Vec<String>> {
-		use std::time::Instant;
-		let t = Instant::now();
         let wrapper = slf.borrow();
         let mut result = text.as_bytes().to_vec();
-		 
+
         if wrapper.expand_tabs {
             result = expand_tabs(text, wrapper.tabsize);
         }
@@ -112,11 +111,7 @@ impl TextWrapper {
         let text = String::from_utf8(result)?;
 
         let chunks: Vec<&str> = if wrapper.break_on_hyphens {
-            WORDSEP_RE
-                .find_iter(&text)
-                .map(|v| v.unwrap().as_str())
-                .filter(|v| !v.is_empty())
-                .collect()
+            split_wordsep(&text)
         } else {
             WORDSEP_SIMPLE_RE
                 .find_iter(&text)
@@ -125,7 +120,7 @@ impl TextWrapper {
                 .collect()
         };
 
-        let r = wrap_chunks(
+        wrap_chunks(
             chunks,
             wrapper.width,
             wrapper.initial_indent.as_deref().unwrap_or(""),
@@ -136,10 +131,7 @@ impl TextWrapper {
             wrapper.max_lines,
             wrapper.placeholder.as_str(),
         )
-        .map_err(|e| PyValueError::new_err(e.to_string()));
-		
-		println!("Elapsed time: {:?}", t.elapsed());
-		r
+        .map_err(|e| PyValueError::new_err(e.to_string()))
     }
 
     /// fill(text : string) -> string

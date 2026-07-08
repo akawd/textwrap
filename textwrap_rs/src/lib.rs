@@ -1,5 +1,5 @@
 #![doc = include_str!("../inner_doc/crate.md")]
-use crate::constants::{WORDSEP_SIMPLE_RE, WORDSEP_RE};
+use crate::constants::WORDSEP_SIMPLE_RE;
 use crate::splitlines::SplitLines;
 use crate::str::translate;
 
@@ -9,6 +9,7 @@ pub mod splitlines;
 pub mod str;
 pub mod utils;
 pub mod config;
+pub mod wordsep;
 
 use itertools::Itertools;
 use crate::config::Config;
@@ -97,10 +98,7 @@ pub fn wrap(
     let text = String::from_utf8(result).unwrap();
 
     let chunks: Vec<&str> = if config.break_on_hyphens {
-        WORDSEP_RE.find_iter(&text)
-            .map(|v| {v.unwrap().as_str()})
-            .filter(|v| v.is_empty() == false)
-            .collect()
+        crate::wordsep::split_wordsep(&text)
     } else {
         WORDSEP_SIMPLE_RE
             .find_iter(&text)
