@@ -97,8 +97,11 @@ impl TextWrapper {
     ///
     /// https://github.com/python/cpython/blob/606e496dd6e2ace298532da200169124c26ae0f2/Lib/textwrap.py#L350
     fn wrap(slf: &Bound<'_, Self>, text: &str) -> PyResult<Vec<String>> {
+		use std::time::Instant;
+		let t = Instant::now();
         let wrapper = slf.borrow();
         let mut result = text.as_bytes().to_vec();
+		 
         if wrapper.expand_tabs {
             result = expand_tabs(text, wrapper.tabsize);
         }
@@ -122,7 +125,7 @@ impl TextWrapper {
                 .collect()
         };
 
-        wrap_chunks(
+        let r = wrap_chunks(
             chunks,
             wrapper.width,
             wrapper.initial_indent.as_deref().unwrap_or(""),
@@ -133,7 +136,10 @@ impl TextWrapper {
             wrapper.max_lines,
             wrapper.placeholder.as_str(),
         )
-        .map_err(|e| PyValueError::new_err(e.to_string()))
+        .map_err(|e| PyValueError::new_err(e.to_string()));
+		
+		println!("Elapsed time: {:?}", t.elapsed());
+		r
     }
 
     /// fill(text : string) -> string

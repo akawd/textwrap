@@ -45,6 +45,42 @@ mod tests {
     }
 
     #[test]
+    fn test_wrap_long_word() {
+        // Tests from https://github.com/python/cpython/blob/606e496dd6e2ace298532da200169124c26ae0f2/Lib/test/test_textwrap.py
+        let text = "a a " .to_string() + &"x".repeat(50);
+
+        assert_eq!(
+            textwrap_rs::wrap(&text, &Config::default().width(10)).unwrap(),
+            vec!["a a xxxxxx", "xxxxxxxxxx", "xxxxxxxxxx", "xxxxxxxxxx", "xxxxxxxxxx", "xxxx"]
+        );
+
+        assert_eq!(
+            textwrap_rs::wrap(&text, &Config::default().width(10).break_long_words(false)).unwrap(),
+            vec!["a a", &*"x".repeat(50)]
+        );
+    }
+
+    #[test]
+    fn test_wrap_long_word_hyphens() {
+        // "a-" doesn't satisfy WORDSEP_RE's hyphenated-word lookaround (needs
+        // 2+ letters before the hyphen), so it stays fused to the long word
+        // that follows and only handle_long_word's own hyphen search applies.
+        let text = "a-".to_string() + &"b".repeat(30);
+
+        assert_eq!(
+            textwrap_rs::wrap(&text, &Config::default().width(10)).unwrap()[0],
+            "a-"
+        );
+
+        assert_eq!(
+            textwrap_rs::wrap(
+                &text, &Config::default().width(10).break_on_hyphens(false)
+            ).unwrap()[0],
+            "a-bbbbbbbb"
+        );
+    }
+
+    #[test]
     fn test_indent() {
         let text = concat!(
             "The standard Lorem Ipsum passage, used since the 1500s:\n",

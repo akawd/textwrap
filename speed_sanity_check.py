@@ -2,6 +2,7 @@ import timeit
 import textwrap
 import textwrap2
 from pprint import pprint
+import time
 
 
 def wrap_test():
@@ -9,7 +10,7 @@ def wrap_test():
     with open("text.txt") as f:
         text = f.read() 
 
-        wrap_1 = textwrap.TextWrapper(width=30, break_on_hyphens=False).wrap
+        wrap_1 = textwrap.TextWrapper(width=30).wrap
         wrap_2 = textwrap2.TextWrapper(width=30).wrap
         t1 = wrap_1(text)
         t2 = wrap_2(text)
@@ -29,11 +30,15 @@ def wrap_test():
             print_error(t1, t2)
             
         else:
-            indent_count = 1000
+            indent_count = 1
             textwrap1_time = round(timeit.timeit(lambda: wrap_1(text), globals=globals(), number=indent_count), 6)
             textwrap2_time = round(timeit.timeit(lambda: wrap_2(text), globals=globals(), number=indent_count), 6)
             percentages = round((textwrap1_time - textwrap2_time) * 100 / textwrap1_time, 2)
             print(f">>> wrap[custom-width]...OK ({indent_count}): ({percentages}%)\n     textwrap_time: {textwrap1_time}, textwrap2_time: {textwrap2_time}")            
+            
+            t = time.time()
+            wrap_1(text)
+            print("Time 2:", time.time() - t)
 
 def main():
     with open("Cargo.lock") as f:

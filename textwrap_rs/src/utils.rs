@@ -64,10 +64,17 @@ pub fn wrap_chunks(
 
         // The current line is full, and the next chunk is too big to
         // fit on *any* line (not just this one).
-        // TODO
-        // if chunks.is_empty() == false && len(chunks[-1]) > width:
-        //     self._handle_long_word(chunks, cur_line, cur_len, width)
-        // cur_len = sum(map(len, cur_line))
+        if chunks.is_empty() == false && chunks.last().unwrap().len() > width {
+            handle_long_word(
+                &mut chunks,
+                &mut cur_line,
+                cur_len,
+                width,
+                break_long_words,
+                break_on_hyphens,
+            );
+            cur_len = cur_line.iter().map(|c| c.len()).sum();
+        }
 
         // If the last chunk on this line is all whitespace, drop it.
         if drop_whitespace
@@ -133,42 +140,56 @@ pub fn wrap_chunks(
     Ok(lines)
 }
 
-// TODO: не тестировал, не встраивал никуда
-fn handle_long_word(
-    chunks: &mut Vec<&str>,
-    cur_line: & mut Vec<String>,
+/// Handle a chunk of text (most likely a word, not whitespace) that
+/// is too long to fit in any line.
+///
+/// https://github.com/python/cpython/blob/606e496dd6e2ace298532da200169124c26ae0f2/Lib/textwrap.py#L279
+fn handle_long_word<'a>(
+    chunks: &mut Vec<&'a str>,
+    cur_line: &mut Vec<&'a str>,
     cur_len: usize,
     width: usize,
     break_long_words: bool,
     break_on_hyphens: bool,
 ) {
-    if chunks.is_empty() {
-        return;
-    }
-
-    if !break_on_hyphens {
-        let latest = chunks.pop().unwrap();
-        cur_line.push(latest.to_string());
-        return
-    }
-
+    // Figure out when indent is larger than the specified width, and make
+    // sure at least one character is stripped off on every pass.
     let space_left = if width < 1 { 1 } else { width - cur_len };
 
-    let mut end = space_left;
-    if cur_line
-        .last()
-        .is_some_and(|latest_chunk| latest_chunk.chars().count() > space_left)
-    {
-        let latest_chunk = cur_line.last().unwrap();
-        if let Some(hyphen) = latest_chunk[..space_left].rfind('-') {
-            if hyphen > 0 && latest_chunk[..hyphen].chars().any(|c| c != '-') {
-                end = hyphen + 1;
+    // If break_on_hyphens is true, we attempt to break the long word
+    // into two words that are hyphenated correctly.
+    if break_long_words {
+        let chunk = *chunks.last().unwrap();
+        let mut end = space_left.min(chunk.len());
+
+        if break_on_hyphens && chunk.len() > space_left {
+            // break after last hyphen, but only if there are
+            // non-hyphens before it
+            if let Some(hyphen) = chunk[..end].rfind('-') {
+                if hyphen > 0 && chunk[..hyphen].chars().any(|c| c != '-') {
+                    end = hyphen + 1;
+                }
             }
         }
+
+        // Don't split in the middle of a UTF-8 character.
+        while end > 0 && !chunk.is_char_boundary(end) {
+            end -= 1;
+        }
+
+        let chunk = chunks.pop().unwrap();
+        cur_line.push(&chunk[..end]);
+        if end < chunk.len() {
+            chunks.push(&chunk[end..]);
+        }
+    } else if cur_line.is_empty() {
+        // Otherwise, we have to preserve the long word intact. Only add
+        // it to the current line if there's nothing already there --
+        // that minimizes how much we violate the width constraint.
+        cur_line.push(chunks.pop().unwrap());
     }
-
-    let latest = chunks.pop().unwrap();
-    cur_line.push(latest[..end].to_string());
-    chunks.push(&latest[end..]);
-
+    // If we're not allowed to break this long word, and there's already
+    // text on the current line, do nothing. Next time through the main
+    // loop of wrap_chunks(), we'll wind up here again, but cur_len will
+    // be zero, so the next line will start with the long word.
 }
