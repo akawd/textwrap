@@ -1,9 +1,14 @@
+[build-system]
+requires = ["maturin>=1,<2"]
+build-backend = "maturin"
+
 [project]
 name = "textwrap2"
 version = "0.1.0"
-description = "Add your description here"
+description = "Rust port of Python's textwrap module"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "maturin>=1.13.1",
-]
+
+[tool.maturin]
+manifest-path = "textwrap_py/Cargo.toml"
+module-name = "textwrap2"

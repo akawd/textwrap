@@ -5,7 +5,6 @@ mod textwrap2 {
     use crate::textwrapper::TextWrapper;
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
-    use pyo3::types::PyFunction;
     use textwrap_rs;
     use textwrap_rs::config::Config;
     use textwrap_rs::splitlines::SplitLines;
@@ -69,7 +68,7 @@ mod textwrap2 {
 
     /// Add prefix to the beginning of selected lines in text.
     #[pyfunction(signature = (text, prefix, predicate=None))]
-    fn indent(text: &str, prefix: &str, predicate: Option<Py<PyFunction>>) -> PyResult<String> {
+    fn indent(text: &str, prefix: &str, predicate: Option<Py<PyAny>>) -> PyResult<String> {
         match predicate {
             Some(predicate) => {
                 let lines = text.splitlines().collect::<Vec<&str>>();

@@ -3,7 +3,10 @@ name = "textwrap2"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
-pyo3 = "0.28.3"
+pyo3 = { version = "0.28.3", features = ["abi3-py311"] }
 textwrap_rs = { version = "0.1.0", path = "../textwrap_rs" }
 regex = "1.12.3"
